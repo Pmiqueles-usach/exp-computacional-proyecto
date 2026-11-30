@@ -22,8 +22,8 @@ import numpy as np
 import pandas as pd
 from PIL import Image
 
-# ID público del ZIP en Google Drive (reemplazar al publicar el subconjunto)
-DRIVE_FILE_ID = os.environ.get("DRESDEN_SUBSET_ID", "TU_FILE_ID_PUBLICO")
+# ID público del ZIP en Google Drive (subconjunto Dresden, 5,167 portadoras 256x256)
+DRIVE_FILE_ID = os.environ.get("DRESDEN_SUBSET_ID", "1dUuAzPiKZKucow3d1DbZfS0VBevqpkaf")
 RAIZ = Path(__file__).resolve().parent.parent
 DIR_DATOS = RAIZ / "data" / "raw"
 DIR_COVERS = DIR_DATOS / "Cover"
