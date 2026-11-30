@@ -1,0 +1,16 @@
+{
+ "seeds": [
+  0,
+  1,
+  2
+ ],
+ "n_train": 1000,
+ "n_test_max": null,
+ "tasas": [
+  0.4,
+  0.1,
+  0.05
+ ],
+ "detector": "fld",
+ "segundos": 212
+}

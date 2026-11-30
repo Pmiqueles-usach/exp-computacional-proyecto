@@ -1,0 +1,5 @@
+# Paquetes adicionales a la imagen por defecto de Colab
+dask[complete]>=2024.1
+numba>=0.59
+statsmodels>=0.14
+gdown>=5.1
