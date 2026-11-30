@@ -1,0 +1,8 @@
+data/raw/
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+results/quick_metrics*
+*.bak
+*.bak_*
+*.bak_*/

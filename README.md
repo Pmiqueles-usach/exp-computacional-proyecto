@@ -1,0 +1,55 @@
+# ¿Normalizar la imagen o alinear las características? Mitigación sin reentrenamiento del Cover Source Mismatch en estegoanálisis clásico (Dresden)
+
+Proyecto del Módulo 3 de Experimentación Computacional (Doctorado en Informática, 2º semestre 2026).
+
+**Pregunta.** Un detector clásico de estegoanálisis (SPAM 686-D + ensemble FLD) se entrena con imágenes
+de una sola cámara (Kodak EasyShare M1063). Al evaluarlo en otros modelos de cámara pierde precisión
+(Cover Source Mismatch, CSM). ¿Se recupera esa precisión normalizando la imagen de prueba, sin reentrenar?
+Se comparan dos normalizaciones: la recompresión JPEG a calidad fija y la alineación de las características
+con CORAL. La pregunta incluye si el efecto es general entre cámaras y si depende del payload.
+
+## Datos
+Dresden Image Database (Gloe & Böhme, 2010) vía Kaggle: <https://www.kaggle.com/datasets/micscodes/dresden-image-database>.
+Paper original del dataset: <https://doi.org/10.1145/1774088.1774427>.
+Se usa un subconjunto de 5,167 portadoras en escala de grises (256×256, LANCZOS) de 10 modelos de cámara,
+generado con `scripts/prepare_subset.py` y publicado como ZIP con enlace público (gdown).
+
+| Rol | Cámara | Imágenes |
+|---|---|---|
+| Entrenamiento (fuente) | Kodak M1063, dispositivos 0–2 | 1,360 (se muestrean 1,000 por semilla) |
+| Control (mismo modelo, otro dispositivo) | Kodak M1063, dispositivos 3–4 | 1,031 |
+| Prueba (9 modelos no vistos) | Fujifilm J50, Nikon D70, Nikon D70s, Canon Ixus55, Pentax W60, 4 Agfa | 2,776 |
+
+## Estructura
+```
+notebooks/01_PoC_preliminar.ipynb          Entrega 2 (01-dic): Proof-of-Concept
+notebooks/02_experimentos_hipotesis.ipynb  Entrega 3 (08-dic): corrida completa + tests
+notebooks/03_prototipo_final.ipynb         Entrega 4 (15-dic): prototipo final
+src/data_loader.py      descarga reproducible, índice y partición por cámara/dispositivo
+src/transformaciones.py inserción ±1 (numpy broadcasting) y normalizaciones JPEG
+src/features.py         SPAM 686-D compilado con numba (nogil)
+src/models.py           ensemble FLD, regresión logística, CORAL, métricas
+src/experimento.py      grilla completa paralelizada con Dask -> results/metrics_summary.csv
+src/stats_tests.py      Wilcoxon, t pareado, TOST, Friedman, Page, Holm, bootstrap, modelo mixto
+src/analisis.py         pruebas preregistradas H1–H3
+scripts/prepare_subset.py  construye el subconjunto desde Kaggle
+docs/                   propuesta (Entrega 1) y presentaciones
+```
+
+## Ejecución
+```bash
+pip install -r requirements.txt
+python -m src.experimento --quick          # piloto: ~1 min
+python -m src.experimento                  # 10 semillas x 3 tasas x 6 condiciones x 10 dominios
+python -m src.analisis results/metrics_summary.csv
+```
+En Colab: abrir `notebooks/01_PoC_preliminar.ipynb` y ejecutar "Run All". La celda 1 clona este repositorio y la celda 2
+descarga el subconjunto desde el enlace público.
+
+## Entregas
+| Entrega | Fecha | Contenido |
+|---|---|---|
+| 1 | 17–24 nov | Problema, pregunta, hipótesis, plausibilidad, diseño y plan (`docs/Propuesta_Entrega1.md`, presentación) |
+| 2 | 01 dic | PoC en Colab público con datos reales (`01_PoC_preliminar.ipynb`) |
+| 3 | 08 dic | Corrida completa, tests estadísticos y reporte parcial (`02_...`) |
+| 4 | 15 dic | Prototipo final, tests exhaustivos (2º detector, robustez), reporte final (`03_...`) |
