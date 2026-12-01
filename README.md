@@ -1,5 +1,7 @@
 # ¿Normalizar la imagen o alinear las características? Mitigación sin reentrenamiento del Cover Source Mismatch en estegoanálisis clásico (Dresden)
 
+[![Abrir en Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/Pmiqueles-usach/exp-computacional-proyecto/blob/main/notebooks/01_PoC_preliminar.ipynb)
+
 Proyecto del Módulo 3 de Experimentación Computacional (Doctorado en Informática, 2º semestre 2026).
 
 **Pregunta.** Un detector clásico de estegoanálisis (SPAM 686-D + ensemble FLD) se entrena con imágenes
