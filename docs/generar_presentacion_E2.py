@@ -125,6 +125,64 @@ def main():
           "Todo se ejecuta con 'Run All' desde una cuenta externa; lo verifiqué clonando el repo en limpio y "
           "descargando el dataset.")
 
+    # ---- Contexto: en qué etapa estamos y qué esperamos ---------------------------------------------
+    s = nueva(prs, "¿En qué etapa estamos y qué esperamos hoy?", PIE)
+    etapas = [("Entrega 1 ✓", "Problema, pregunta,\nhipótesis y plan", "#8fb0ad"),
+              ("Entrega 2 · HOY", "Prueba de Concepto:\nque TODO corre\ncon datos reales", NARANJA),
+              ("Entrega 3", "Corrida completa\ncon potencia\n(probar hipótesis)", AQUA),
+              ("Entrega 4", "Prototipo final\n+ robustez\n+ reporte", "#8fb0ad")]
+    for i, (t, txt, c) in enumerate(etapas):
+        caja_texto(s, 0.5 + i * 3.12, 1.3, 2.92, 1.95, t, txt, c, tam=13)
+    tarjeta(s, 0.5, 3.55, 6.1, 2.55, "¿Qué es una \"Prueba de Concepto\" (PoC)?",
+            "Un programa pequeño que demuestra que la idea es REALIZABLE con datos reales, antes de la corrida "
+            "grande. No busca la conclusión final: muestra que el camino funciona y dónde están los problemas.",
+            fondo="#f0efec", tam=14)
+    tarjeta(s, 6.7, 3.55, 6.1, 2.55, "¿Qué esperamos ver hoy?",
+            "1 · Que el pipeline corre de principio a fin.\n2 · Que la brecha entre cámaras EXISTE y se mide.\n"
+            "3 · Que \"traducir\" la foto cambia el resultado.\n4 · Cuánto costaría la corrida completa.\n"
+            "Lo que NO esperamos aún: una conclusión estadística (eso es la Entrega 3).",
+            fondo=FONDO_FRASE, tam=13)
+    frase(s, "Hoy mostramos que el proyecto es ejecutable y medible; las conclusiones con potencia vienen después.")
+    notas(s, "Primero, para ubicarnos. El proyecto tiene cuatro entregas: en la 1 presenté el problema, la "
+             "pregunta y las hipótesis; hoy es la 2, la prueba de concepto; la 3 es la corrida completa con "
+             "potencia estadística; y la 4, el prototipo final. ¿Qué es una prueba de concepto? Un programa "
+             "pequeño que demuestra que la idea es realizable con datos reales, antes de la corrida grande. No "
+             "busca la conclusión final. ¿Qué esperamos ver hoy? Cuatro cosas: que todo corre, que la brecha "
+             "entre cámaras existe, que traducir la foto cambia el resultado, y cuánto costaría la corrida "
+             "completa. Lo que todavía NO esperamos es una conclusión estadística: eso llega en la Entrega 3.")
+
+    # ---- Glosario en simple -------------------------------------------------------------------------
+    s = nueva(prs, "En simple: los términos que voy a usar", PIE)
+    tabla_pptx(s, [["Término", "Qué significa, en simple"],
+                   ["BACC (acierto balanceado)",
+                    "% de aciertos, promediando fotos limpias y fotos con mensaje. Se escribe de 0 a 1: "
+                    "0,50 = azar (una moneda), 1,00 = perfecto. Así, 0,98 quiere decir 98 % de acierto."],
+                   ["Tasa de cambio (β, \"payload\")",
+                    "El tamaño del mensaje: qué proporción de píxeles lo llevan. β = 0,1 → se cambia el 10 % de "
+                    "los píxeles en ±1. Más alto = mensaje más grande (y más fácil de detectar)."],
+                   ["SPAM 686-D",
+                    "El \"lector de textura\" del detector: resume cada foto en 686 números (686-D = 686 "
+                    "dimensiones) que describen el ruido fino, que es donde se esconde el mensaje."],
+                   ["Detector FLD",
+                    "Con esos 686 números decide: ¿foto limpia o con mensaje? Clasificador clásico, sin redes neuronales."],
+                   ["CSM (Cover Source Mismatch)",
+                    "El problema: el detector se entrenó con una cámara (Kodak) y se prueba con otras; confunde "
+                    "la huella de la cámara nueva con un mensaje."],
+                   ["FPR (falsa alarma)",
+                    "Proporción de fotos LIMPIAS que el detector acusa de tener mensaje. FPR = 1,00 → las acusa a todas."],
+                   ["Normalizar (JPEG / CORAL)",
+                    "\"Traducir\" la foto (recomprimir en JPEG) o sus medidas (CORAL) antes de revisarla, para "
+                    "borrar la huella de la cámara — sin reentrenar el detector."]],
+               0.5, 1.2, 12.3, anchos=[3.5, 8.8], tam=13)
+    notas(s, "Antes de los resultados, un glosario en simple con los términos que voy a repetir. BACC, acierto "
+             "balanceado: el porcentaje de aciertos promediando fotos limpias y con mensaje; lo escribo de 0 a 1, "
+             "donde 0,50 es azar y 1,00 es perfecto, así que 0,98 es 98 % de acierto. La tasa de cambio, beta o "
+             "payload, es el tamaño del mensaje: qué proporción de píxeles lo llevan. SPAM 686-D es el lector de "
+             "textura: resume cada foto en 686 números. FLD es el clasificador que decide con esos números. CSM es "
+             "el problema de cambiar de cámara. FPR es la falsa alarma: fotos limpias acusadas. Y normalizar es "
+             "traducir la foto o sus medidas antes de revisarla. Con esto, los números de las próximas láminas se "
+             "entienden solos.")
+
     # ---- 1. Qué demuestra el PoC --------------------------------------------------------------------
     s = nueva(prs, "Qué demuestra esta Prueba de Concepto", PIE)
     tarjetas = [("1 · El pipeline corre completo",
@@ -191,9 +249,10 @@ def main():
     caja_texto(s, 6.9, 1.35, 5.9, 2.5, "B · \"Calibrar\" (CORAL)",
                "No toca la foto: alinea la escala de las características de prueba con las de Kodak.\n"
                "|Δ| sobre la imagen = 0.", AQUA, tam=14)
-    tarjeta(s, 0.5, 4.15, 12.3, 1.05,
+    tarjeta(s, 0.5, 4.1, 12.3, 1.25,
             "Verificación de la inserción del mensaje",
-            "Con β = 0.1 cambia exactamente el 10 % de los píxeles en ±1, como debe ser.", fondo="#f0efec", tam=14)
+            "La tasa de cambio β (o \"payload\") es el tamaño del mensaje: con β = 0.1 se cambia exactamente el "
+            "10 % de los píxeles en ±1, como debe ser.", fondo="#f0efec", tam=14)
     frase(s, "Normalizo la portadora y recién DESPUÉS inserto el mensaje: recomprimir el stego lo destruiría.", color="#a8431c")
     notas(s, "Aquí verifico las dos piezas de la intervención. Las normalizaciones: mido cuánto cambia cada píxel. "
              "'Ninguna' y CORAL dan 0 —CORAL no toca la imagen, trabaja sobre las características—; recomprimir en "
@@ -208,10 +267,11 @@ def main():
                    ["Extraer 500 fotos (normalizar + insertar + SPAM, en paralelo)", "~0.5 s"],
                    ["Diseño completo (10 semillas × 3 β × 6 cond. × 10 dominios)", "≈ 631.050 extracciones ≈ 10 min"]],
                0.5, 1.4, 12.3, anchos=[8.3, 4.0], tam=15)
-    vinetas(s, ["El costo estimado dice que la corrida confirmatoria (Entrega 3) es perfectamente viable en Colab",
+    vinetas(s, ["SPAM 686-D = cada foto se resume en 686 números que miden su textura fina (686 \"dimensiones\")",
+                "El costo estimado dice que la corrida confirmatoria (Entrega 3) es perfectamente viable en Colab",
                 "Y justifica por qué el PoC usa una grilla reducida: 1 semilla, 300 fotos de entreno, 60 por dominio",
                 "Eficiencia: numba (nogil) + broadcasting de numpy + Dask con hilos"],
-            y=4.1, h=2.0, tam=16)
+            y=4.05, h=2.1, tam=15)
     frase(s, "Medir el costo es parte del plan: confirma que el experimento completo cabe en Colab.")
     notas(s, "El detector usa SPAM, un vector de 686 dimensiones. Compilado con numba corre en ~1 ms por imagen; "
              "extraer 500 con normalización, inserción y SPAM en paralelo toma medio segundo. Con eso estimo el "
@@ -231,7 +291,8 @@ def main():
                 "Por eso la unidad de análisis es la cámara (n = 9), no la imagen",
                 "El error es casi todo falsas alarmas, igual que con SRNet en la tesis"],
             x=8.5, y=1.2, w=4.6, h=5.0, tam=14)
-    frase(s, "Mismo detector, otra cámara: puede pasar de 98 % a 50 % de acierto, y sobre todo por falsas alarmas.", color="#a8431c")
+    frase(s, "Mismo detector, otra cámara: cae de 98 % a 50 % de acierto (BACC; 50 % = azar), sobre todo por falsas alarmas.",
+          color="#a8431c", tam=15)
     notas(s, "Esta es la evidencia central, primera parte. La brecha CSM existe y es medible: en payload 0.1 el "
              "control Kodak llega a 0.98, pero las cámaras no vistas promedian 0.82. Y es muy heterogénea: Canon "
              "Ixus55 se va a azar, con FPR de 1 —marca todas las limpias como stego—, Agfa DC-733s y Pentax W60 "
@@ -269,7 +330,9 @@ def main():
             "Lo que esta sección demuestra (y lo que no)",
             "El aparato estadístico completo está programado y corre: Wilcoxon, TOST, Page, Holm y bootstrap. "
             "Lo único que falta es potencia: el PoC tiene UNA semilla, no sirve para concluir. La prueba "
-            "confirmatoria usa 10 semillas nuevas en la Entrega 3.", fondo=FONDO_FRASE, tam=14)
+            "confirmatoria usa 10 semillas nuevas en la Entrega 3.\n"
+            "(pp = puntos porcentuales · p = probabilidad de que el resultado sea casualidad; se busca p < 0,05)",
+            fondo=FONDO_FRASE, tam=13)
     frase(s, "Aquí no afirmo nada: verifico que el código de las hipótesis funciona. Las conclusiones van en E3.")
     notas(s, "Acá conecto con las tres hipótesis preregistradas. Importante: esto corre sólo para verificar que el "
              "código estadístico funciona; el PoC tiene una sola semilla, no tiene potencia, así que no afirmo nada. "
