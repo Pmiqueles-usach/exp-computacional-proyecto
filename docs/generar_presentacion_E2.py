@@ -242,7 +242,8 @@ def main():
                  f"BACC media sube de {bacc_cond['ninguna']:.0f} % (sin hacer nada) a "
                  f"{bacc_cond[['coral','jpeg_q75','jpeg_q85']].max():.0f} % con CORAL o JPEG.", AZUL),
                 ("4 · El costo es viable",
-                 "SPAM ~1 ms/imagen; la corrida completa (10 semillas) se estima en ~10 min en Colab.", AZUL)]
+                 "La corrida completa (10 semillas) se estima en ~10 min en equipo local y ~3 h en Colab "
+                 "gratis: una sola vez, perfectamente viable.", AZUL)]
     for i, (tit, txt, col) in enumerate(tarjetas):
         x = 0.5 + (i % 2) * 6.4
         y = 1.3 + (i // 2) * 2.35
@@ -309,22 +310,25 @@ def main():
 
     # ---- 5. Viabilidad y costo ----------------------------------------------------------------------
     s = nueva(prs, "Viabilidad y costo del diseño completo (Sección 3)", PIE)
-    tabla_pptx(s, [["Medida", "Valor (este hardware)"],
-                   ["SPAM 686-D compilado con numba", "~1 ms por imagen"],
-                   ["Extraer 500 fotos (normalizar + insertar + SPAM, en paralelo)", "~0.5 s"],
-                   ["Diseño completo (10 semillas × 3 β × 6 cond. × 10 dominios)", "≈ 631.050 extracciones ≈ 10 min"]],
-               0.5, 1.4, 12.3, anchos=[8.3, 4.0], tam=15)
-    vinetas(s, ["SPAM 686-D = cada foto se resume en 686 números que miden su textura fina (686 \"dimensiones\")",
-                "El costo estimado dice que la corrida confirmatoria (Entrega 3) es perfectamente viable en Colab",
-                "Y justifica por qué el PoC usa una grilla reducida: 1 semilla, 300 fotos de entreno, 60 por dominio",
-                "Eficiencia: numba (nogil) + broadcasting de numpy + Dask con hilos"],
-            y=4.05, h=2.1, tam=15)
-    frase(s, "Medir el costo es parte del plan: confirma que el experimento completo cabe en Colab.")
-    notas(s, "El detector usa SPAM, un vector de 686 dimensiones. Compilado con numba corre en ~1 ms por imagen; "
-             "extraer 500 con normalización, inserción y SPAM en paralelo toma medio segundo. Con eso estimo el "
-             "costo del diseño completo: unas 631 mil extracciones, cerca de 10 minutos en este hardware. Este "
-             "número es parte del plan: me dice que la corrida confirmatoria con 10 semillas es viable en Colab, y "
-             "por qué el PoC usa una grilla reducida.")
+    tabla_pptx(s, [["Medida", "Equipo local", "Colab gratis (2 hilos)"],
+                   ["SPAM 686-D (una foto)", "~1 ms", "~4–5 ms"],
+                   ["Extraer 500 fotos (normalizar + insertar + SPAM, en paralelo)", "~0,5 s", "~9 s"],
+                   ["Diseño completo (10 semillas × 3 β × 6 cond. × 10 dominios ≈ 631.050 extracciones)",
+                    "≈ 10 min", "≈ 3 h"]],
+               0.5, 1.4, 12.3, anchos=[6.5, 2.9, 2.9], tam=14)
+    vinetas(s, ["El costo depende del equipo: la celda imprime el número donde corra. En Colab gratis la corrida "
+                "completa toma ~3 h; en un equipo local más rápido, ~10 min. Es de una sola vez → viable en ambos",
+                "Por eso el PoC usa una grilla reducida (1 semilla, 300 fotos de entreno, 60 por dominio): "
+                "corre en ~1–2 min y se puede mostrar en vivo",
+                "SPAM 686-D = cada foto se resume en 686 números que miden su textura fina",
+                "Eficiencia: numba (nogil) + numpy vectorizado + Dask con hilos"],
+            y=4.05, h=2.1, tam=14)
+    frase(s, "Medir el costo es parte del plan: la corrida completa cabe en Colab (~3 h) o en minutos en un equipo local.")
+    notas(s, "El detector usa SPAM, un vector de 686 dimensiones. Compilado con numba corre en ~1 ms por imagen en "
+             "un equipo local y ~4 a 5 ms en Colab gratis. Con eso estimo el costo del diseño completo: unas 631 mil "
+             "extracciones, cerca de 10 minutos en equipo local o unas 3 horas en Colab gratis; la celda imprime el "
+             "número del equipo donde corra. Importante: es una corrida de una sola vez, así que en cualquiera de los "
+             "dos es viable. Este número es parte del plan y explica por qué el PoC usa una grilla reducida.")
 
     # ---- 6. Resultado 1: la brecha CSM --------------------------------------------------------------
     s = nueva(prs, "Resultado 1: la brecha CSM existe y es heterogénea (Sección 4)", PIE)

@@ -68,13 +68,13 @@ problemas detectados y plan (Sec. 6).
 
 ### Sección 3 — Características SPAM y costo (≈1 min) · *Viabilidad + plan*
 
-*Señala los tres números: ms/imagen, segundos/500, y el total estimado.*
+*Señala los tres números: ms/imagen, segundos/500, y el total estimado (ojo: dependen del equipo).*
 
 > El detector usa SPAM, un vector de **686 dimensiones** de co-ocurrencias del ruido. Compilado con numba corre
-> en **~1 ms por imagen**; extraer 500 con normalización + inserción + SPAM en paralelo toma medio segundo.
-> Con eso **estimo el costo del diseño completo**: unas **631 mil extracciones, ≈ 10 minutos** en este hardware.
-> Este número es parte del plan: me dice que la corrida confirmatoria (10 semillas) es perfectamente viable en
-> Colab, y por qué el PoC usa una grilla reducida.
+> en **~1 ms por imagen en un equipo local, ~4–5 ms en Colab gratis**. Con eso **estimo el costo del diseño
+> completo**: unas **631 mil extracciones**, que son **~10 minutos en equipo local o ~3 horas en Colab gratis**
+> —la celda imprime el número del equipo donde corra—. Es una corrida de una sola vez, así que en cualquiera de
+> los dos es **perfectamente viable**; y justifica por qué el PoC usa una grilla reducida.
 
 ### Sección 4 — PoC: grilla reducida y brecha CSM (≈1.5 min ⭐) · *La idea funciona*
 
@@ -130,7 +130,8 @@ problemas detectados y plan (Sec. 6).
 | Pregunta | Respuesta |
 |---|---|
 | ¿Por qué el p no es significativo? | Es un PoC con **1 semilla**: sin potencia a propósito. La prueba confirmatoria usa 10 semillas nuevas (E3). |
-| ¿Por qué 300 imágenes y no 1.000? | Grilla reducida para que el PoC corra en ~1 min. El costo completo lo estimo en la Sección 3 (~10 min). |
+| ¿Por qué 300 imágenes y no 1.000? | Grilla reducida para que el PoC corra en ~1–2 min. El costo completo lo estimo en la Sección 3 (~10 min local / ~3 h en Colab gratis). |
+| ¿3 horas en Colab no es mucho? | Es una corrida **única** de confirmación (E3). Colab aguanta una sesión activa larga; si no, se corre local en ~10 min o por tramos de β. El número depende del equipo y la celda lo imprime. |
 | ¿El código corre desde otra cuenta? | Sí, verificado: clon limpio del repo + descarga del ZIP con gdown + "Run All", 0 errores. |
 | ¿Por qué hilos y no procesos en Dask? | SPAM está en numba `nogil`; con procesos habría que serializar y recompilar en cada uno (>10 min). |
 | ¿Por qué la cámara es la unidad y no la imagen? | Las semillas dentro de una cámara no son independientes; usar imágenes inflaría la n artificialmente. |
