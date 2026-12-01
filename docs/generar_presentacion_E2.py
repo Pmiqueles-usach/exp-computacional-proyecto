@@ -328,17 +328,20 @@ def main():
 
     # ---- 6. Resultado 1: la brecha CSM --------------------------------------------------------------
     s = nueva(prs, "Resultado 1: la brecha CSM existe y es heterogénea (Sección 4)", PIE)
-    s.shapes.add_picture(str(dir_fig / "e2_brecha.png"), Inches(0.4), Inches(1.1), height=Inches(5.1))
-    vinetas(s, ["El control Kodak casi no pierde: el problema es el MODELO, no el dispositivo",
-                f"Canon Ixus55 cae al azar: FPR = {fpr.get('Canon Ixus55', float('nan'))*100:.0f} % "
-                "(acusa a TODAS las fotos limpias)",
-                f"Agfa DC-733s y Pentax W60 también sufren (FPR ≈ {fpr.get('Agfa DC-733s', 0)*100:.0f}–"
-                f"{fpr.get('Pentax W60', 0)*100:.0f} %)",
-                "Nikon casi no pierde → la pérdida es muy desigual entre cámaras",
-                "Por eso la unidad de análisis es la cámara (n = 9), no la imagen",
-                "El error es casi todo falsas alarmas, igual que con SRNet en la tesis"],
-            x=8.5, y=1.2, w=4.6, h=5.0, tam=14)
-    frase(s, "Mismo detector, otra cámara: cae de 98 % a 50 % de acierto (BACC; 50 % = azar), sobre todo por falsas alarmas.",
+    s.shapes.add_picture(str(dir_fig / "e2_brecha.png"), Inches(0.4), Inches(1.25), height=Inches(4.85))
+    tarjeta(s, 8.45, 1.2, 4.65, 1.95,
+            "Cómo leer este gráfico",
+            "Cada barra es una cámara. El largo = cuánto acierta el detector (BACC). La línea cortada en 50 % "
+            "es el azar: ahí el detector ya no sirve, es como lanzar una moneda. El detector se entrenó solo con "
+            "la Kodak y aquí se prueba en cámaras que nunca vio.", fondo=FONDO_FRASE, tam=12)
+    vinetas(s, ["La barra de arriba es la MISMA Kodak (otra unidad): casi no pierde → el problema es cambiar de "
+                "MODELO de cámara, no de aparato",
+                f"Canon Ixus55 se desploma al azar: acusa de llevar mensaje a casi TODAS las fotos limpias "
+                f"(falsa alarma = {fpr.get('Canon Ixus55', float('nan'))*100:.0f} %)",
+                "Nikon, en cambio, casi no pierde → el daño es MUY desigual de una cámara a otra",
+                "Por eso medimos cámara por cámara (9 cámaras), no foto por foto"],
+            x=8.45, y=3.25, w=4.65, h=2.85, tam=13)
+    frase(s, "Mismo detector, otra cámara: puede caer de 98 % a 50 % de acierto (50 % = azar), casi siempre por falsas alarmas.",
           color="#a8431c", tam=15)
     notas(s, "Esta es la evidencia central, primera parte. La brecha CSM existe y es medible: en payload 0.1 el "
              "control Kodak llega a 0.98, pero las cámaras no vistas promedian 0.82. Y es muy heterogénea: Canon "
@@ -348,16 +351,23 @@ def main():
 
     # ---- 7. Resultado 2: las normalizaciones mueven la aguja ----------------------------------------
     s = nueva(prs, "Resultado 2: la normalización mueve la aguja (Sección 4)", PIE)
-    s.shapes.add_picture(str(dir_fig / "poc_heatmap_beta01.png"), Inches(0.4), Inches(1.15), height=Inches(4.3))
-    filas = [["Condición (β = 0.1)", "BACC media"]]
+    s.shapes.add_picture(str(dir_fig / "poc_heatmap_beta01.png"), Inches(0.4), Inches(1.15), height=Inches(4.0))
+    tarjeta(s, 0.4, 5.35, 8.1, 0.85,
+            "Cómo leer el mapa de calor",
+            "Cada fila es una cámara; cada columna, una forma de \"traducir\" la foto antes de revisarla. El color "
+            "es el acierto: verde = alto, rojo = bajo. Lo bueno es ver que el rojo se vuelve verde al traducir.",
+            fondo=FONDO_FRASE, tam=11)
+    filas = [["Qué le hago a la foto", "Acierto medio"]]
     for c in COND_ORDEN:
         if c in bacc_cond.index:
             filas.append([COND_NOMBRE[c], f"{bacc_cond[c]:.0f} %"])
     tabla_pptx(s, filas, 8.7, 1.3, 4.1, anchos=[2.7, 1.4], tam=13)
-    texto(s, 8.7, 5.2, 4.1, 1.2,
-          [("A β bajo (0.05) CORAL pasa a ser el mejor.", 13, True, AZUL_OSCURO),
-           ("No es trivial: hay cámaras y condiciones donde cuesta. Eso lo resuelve la corrida completa.", 12, False, TXT)])
-    frase(s, "El heatmap muestra dónde ayuda cada traducción: sube donde hay brecha, cuesta donde no la hay.")
+    texto(s, 8.7, 4.6, 4.1, 1.6,
+          [("Promedio de las 9 cámaras no vistas, mensaje mediano (β = 0,1): \"sin hacer nada\" es lo más bajo; "
+            "traducir la foto sube el acierto.", 12, False, TXT),
+           ("Con mensajes chicos (β = 0,05) CORAL es el mejor. No es magia: hay cámaras donde aún cuesta, "
+            "y eso lo cierra la corrida completa (E3).", 12, False, TXT)])
+    frase(s, "Traducir la foto antes de revisarla recupera acierto: sube donde hay brecha y casi no estorba donde no la hay.")
     notas(s, "Segunda parte de la evidencia. Las normalizaciones cambian el desempeño: la BACC media sube de 0.84 "
              "sin hacer nada a 0.90–0.92 con CORAL o JPEG; y a payload bajo CORAL pasa a ser claramente el mejor. El "
              "heatmap muestra cámara por cámara y condición por condición dónde ayuda. El resultado no es trivial: "
@@ -365,21 +375,24 @@ def main():
 
     # ---- 8. Hipótesis H1–H3 -------------------------------------------------------------------------
     s = nueva(prs, "Las hipótesis corren... sin potencia aún (Sección 5)", PIE)
-    tabla_pptx(s, [["Hipótesis", "Prueba", "Resultado en el PoC (1 semilla)"],
-                   ["H1 · recomprimir Q85 sube la BACC", "Wilcoxon",
-                    f"mediana Δ = +{h1['mediana_delta']*100:.0f} pp, p = {h1['p']:.2f} (aún no significativo)"],
-                   ["H2 · da igual tabla Kodak que estándar", "TOST",
+    tabla_pptx(s, [["Lo que afirma la hipótesis", "Prueba", "Resultado en el PoC (1 semilla)"],
+                   ["H1 · recomprimir la foto en JPEG Q85 sube el acierto", "Wilcoxon",
+                    f"mejora típica +{h1['mediana_delta']*100:.0f} pp, p = {h1['p']:.2f} (aún no significativo)"],
+                   ["H2 · da lo mismo la tabla JPEG de Kodak que una estándar", "TOST",
                     f"p = {h2['p']:.2f} (no concluyente)"],
-                   ["H3 · la mejora crece con el payload", "Page",
+                   ["H3 · mientras más grande el mensaje, más ayuda normalizar", "Page",
                     f"p = {h3['p']:.3f}; con Holm {holm['H3']:.3f}"]],
-               0.5, 1.35, 12.3, anchos=[4.6, 1.8, 5.9], tam=14)
-    tarjeta(s, 0.5, 4.2, 12.3, 1.9,
+               0.5, 1.35, 12.3, anchos=[5.6, 1.5, 5.2], tam=13)
+    tarjeta(s, 0.5, 4.2, 12.3, 2.0,
             "Lo que esta sección demuestra (y lo que no)",
-            "El aparato estadístico completo está programado y corre: Wilcoxon, TOST, Page, Holm y bootstrap. "
-            "Lo único que falta es potencia: el PoC tiene UNA semilla, no sirve para concluir. La prueba "
-            "confirmatoria usa 10 semillas nuevas en la Entrega 3.\n"
-            "(pp = puntos porcentuales · p = probabilidad de que el resultado sea casualidad; se busca p < 0,05)",
-            fondo=FONDO_FRASE, tam=13)
+            "Cada hipótesis se revisa con una prueba estadística estándar (Wilcoxon, TOST, Page comparan los "
+            "resultados y dicen si el patrón es real o pura casualidad; Holm ajusta por hacer varias pruebas a "
+            "la vez). Todo eso ya está programado y corre. Lo que falta es POTENCIA: el PoC usa 1 \"semilla\" "
+            "(un solo sorteo de las fotos) y no alcanza para concluir; la corrida confirmatoria usa 10 semillas "
+            "nuevas en la Entrega 3.\n"
+            "(pp = puntos porcentuales · p = probabilidad de que el resultado sea pura casualidad; se busca "
+            "p < 0,05, o sea menos de 5 % de azar)",
+            fondo=FONDO_FRASE, tam=12)
     frase(s, "Aquí no afirmo nada: verifico que el código de las hipótesis funciona. Las conclusiones van en E3.")
     notas(s, "Acá conecto con las tres hipótesis preregistradas. Importante: esto corre sólo para verificar que el "
              "código estadístico funciona; el PoC tiene una sola semilla, no tiene potencia, así que no afirmo nada. "
@@ -390,15 +403,20 @@ def main():
 
     # ---- 9. Problemas detectados --------------------------------------------------------------------
     s = nueva(prs, "Problemas detectados y decisiones (Sección 6)", PIE)
-    vinetas(s, ["Dask con procesos recompilaba numba en cada worker (>10 min) → se cambió a HILOS (núcleo nogil)",
-                "CORAL con fractional_matrix_power costaba ~1.6 s/llamada → se reemplazó por eigh + raíz precalculada",
-                "La brecha es heterogénea entre cámaras → fija la decisión de analizar por cámara (n = 9)",
-                "El error de las cámaras no vistas es casi todo falsas alarmas (FPR alta), como con SRNet en la tesis"],
-            y=1.5, h=3.0, tam=17)
+    vinetas(s, ["Velocidad: al repartir el trabajo en procesos separados, el programa recompilaba su código en "
+                "cada uno y tardaba más de 10 min → lo repartí en \"hilos\" (comparten memoria) y se acabó la espera",
+                "Velocidad 2: un cálculo de CORAL costaba ~1,6 s cada vez → lo reescribí con un método equivalente "
+                "mucho más rápido y dejando precalculado lo que se repite",
+                "Método: como el daño es tan distinto entre cámaras, decidí medir cámara por cámara (9 cámaras), "
+                "y no mezclar todas las fotos en un único número que esconde las diferencias",
+                "Hallazgo: casi todos los errores son falsas alarmas (acusar fotos limpias), el mismo patrón que vi "
+                "con una red neuronal (SRNet) en mi tesis"],
+            y=1.5, h=3.0, tam=15)
     tarjeta(s, 0.5, 4.75, 12.3, 1.3,
-            "Para qué sirve un PoC",
-            "Justamente para encontrar estos problemas temprano, barato y con datos reales, antes de la corrida "
-            "completa. Los cuatro ya están resueltos o acotados.", fondo="#f0efec", tam=14)
+            "¿Para qué sirve encontrar esto ahora?",
+            "Para eso mismo es una Prueba de Concepto: destapar los problemas temprano, barato y con datos reales, "
+            "antes de la corrida grande. Los cuatro ya están resueltos o acotados.", fondo="#f0efec", tam=14)
+    frase(s, "Los problemas de un PoC son buenas noticias: aparecen ahora, cuando corregirlos todavía es barato.")
     notas(s, "Un PoC también sirve para encontrar los problemas temprano, y encontré varios. Uno: Dask con procesos "
              "recompilaba numba en cada worker y el piloto pasaba de 10 minutos; cambié a hilos, porque el núcleo es "
              "nogil. Dos: CORAL con fractional_matrix_power costaba 1.6 segundos por llamada; lo reemplacé por eigh "
