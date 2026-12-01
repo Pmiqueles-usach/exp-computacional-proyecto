@@ -17,7 +17,8 @@ import matplotlib.pyplot as plt
 from matplotlib.patches import Rectangle
 import numpy as np
 import pandas as pd
-from pptx.enum.text import PP_ALIGN
+from pptx.enum.shapes import MSO_SHAPE
+from pptx.enum.text import MSO_ANCHOR, PP_ALIGN
 from pptx.util import Inches, Pt
 
 RAIZ = Path(__file__).resolve().parent.parent
@@ -104,6 +105,22 @@ def fig_textura_spam(dir_fig):
     for a in axs:
         a.axis("off")
     fig.tight_layout(rect=(0, 0, 1, 0.98)); fig.savefig(dir_fig / "e2_textura_spam.png", dpi=200); plt.close(fig)
+
+
+def salida_consola(s, x, y, w, h, lineas, tam=10):
+    """Caja estilo 'consola' (fondo oscuro, letra monoespaciada) con la salida textual VERBATIM del notebook."""
+    r = s.shapes.add_shape(MSO_SHAPE.ROUNDED_RECTANGLE, Inches(x), Inches(y), Inches(w), Inches(h))
+    r.adjustments[0] = 0.04
+    r.fill.solid(); r.fill.fore_color.rgb = rgb("#13302d"); r.line.fill.background()
+    tf = r.text_frame; tf.word_wrap = True; tf.vertical_anchor = MSO_ANCHOR.TOP
+    tf.margin_left = tf.margin_right = Inches(0.14); tf.margin_top = tf.margin_bottom = Inches(0.1)
+    for i, ln in enumerate(lineas):
+        p = tf.paragraphs[0] if i == 0 else tf.add_paragraph()
+        p.text = ln; p.alignment = PP_ALIGN.LEFT
+        p.font.size = Pt(tam); p.font.name = "DejaVu Sans Mono"
+        p.font.color.rgb = rgb("#9fe7c9" if ln.strip().startswith(("camara", "brecha", "H1", "H2", "H3", "holm")) else "#e4f7ef")
+        p.space_after = Pt(1)
+    return r
 
 
 # ---------------------------------------------------------------- presentación
@@ -443,6 +460,126 @@ def main():
              "reales; la brecha CSM está medida y las normalizaciones mueven la aguja. El plan: Entrega 3, corrida "
              "completa con 10 semillas y las pruebas de hipótesis con potencia; Entrega 4, robustez, el caso en que "
              "la recompresión también daña el mensaje, y el reporte final.")
+
+    # ---- ANEXO: qué imprime cada celda y qué significa ---------------------------------------------
+    s = nueva(prs, "Anexo · Qué imprime cada celda del notebook y qué significa", PIE)
+    tarjeta(s, 0.5, 1.7, 12.3, 1.7,
+            "Guía de lectura de la salida real (Run All en Colab, 1 dic 2026)",
+            "Las próximas láminas muestran, tal como aparece en el notebook, lo que imprime cada celda y qué "
+            "significa cada número. Sirven de respaldo para seguir la ejecución en vivo y responder preguntas.",
+            fondo=FONDO_FRASE, tam=15)
+    frase(s, "Mismo orden del notebook: Celdas 1–2 · Secciones 1–2 · Sección 3 · Sección 5.")
+    notas(s, "Para poder seguir la ejecución en vivo, agrego un anexo que recorre la salida real del Run All en "
+             "Colab, celda por celda, explicando qué significa cada número que aparece en pantalla.")
+
+    # Anexo 1 · Celdas 1–2
+    s = nueva(prs, "Anexo · Celdas 1–2: ambiente portable y datos reales", PIE)
+    salida_consola(s, 0.5, 1.25, 6.7, 4.95, [
+        "Cloning into 'exp-computacional-proyecto'...",
+        "Ambiente listo. Directorio: /content/...",
+        "",
+        "Descargando dataset reproducible...",
+        "169M/169M [00:20<00:00, 8.11MB/s]",
+        "Cliente Dask: processes=1 threads=2, 12.67 GiB",
+        "",
+        "camara                imagenes",
+        "Agfa_DC-504            169",
+        "Agfa_DC-733s           281",
+        "Agfa_Sensor505-x       172",
+        "Agfa_Sensor530s        372",
+        "Canon_Ixus55           224",
+        "FujiFilm_FinePixJ50    630",
+        "Kodak_M1063           2391",
+        "Nikon_D70              369",
+        "Nikon_D70s             367",
+        "Pentax_OptioW60        192",
+    ], tam=10)
+    vinetas(s, ["\"Ambiente listo\" = clonó el repo público e instaló dependencias → cualquiera aprieta Run All",
+                "Bajó el ZIP de 169 MB desde Drive público: reproducible desde una cuenta externa",
+                "Dask con 1 proceso y 2 hilos: paraleliza sin recompilar numba en cada worker",
+                "La tabla = cuántas fotos aporta cada cámara (5.167 en total). Kodak domina porque es la fuente "
+                "de entrenamiento; las Agfa son las más escasas"],
+            x=7.4, y=1.25, w=5.7, h=4.95, tam=13)
+    frase(s, "Dos celdas y el proyecto queda listo con 5.167 fotos reales, sin configurar nada.")
+    notas(s, "Celdas 1 y 2. La 1 clona el repo e instala todo: 'Ambiente listo'. La 2 descarga el ZIP de 169 MB, "
+             "levanta Dask con hilos e imprime cuántas fotos hay por cámara: 5.167 en total, con Kodak dominando "
+             "porque es la cámara de entrenamiento.")
+
+    # Anexo 2 · Secciones 1–2
+    s = nueva(prs, "Anexo · Secciones 1–2: partición de datos e intervención", PIE)
+    salida_consola(s, 0.5, 1.25, 6.7, 4.95, [
+        "train: 300  {'Kodak (control)': 60,",
+        "            'Canon Ixus55': 60, ... }",
+        "",
+        "ninguna           |Δ| medio = 0.000",
+        "jpeg_q95          |Δ| medio = 0.732",
+        "jpeg_q85          |Δ| medio = 1.178",
+        "jpeg_q75          |Δ| medio = 1.378",
+        "jpeg_tabla_kodak  |Δ| medio = 1.137",
+        "coral             |Δ| medio = 0.000",
+        "",
+        "fracción de píxeles cambiados",
+        "            con β=0.1: 0.1018",
+    ], tam=11)
+    vinetas(s, ["train / dominios = el reparto: 300 fotos de entreno (Kodak) y 60 por cada cámara de prueba",
+                "|Δ| medio = cuánto cambia cada píxel al \"traducir\" la foto",
+                "\"ninguna\" y CORAL dan 0 → CORAL no toca la imagen, trabaja sobre las características",
+                "JPEG sí cambia la foto, más cuanto más baja la calidad (Q95 0,73 → Q75 1,38)",
+                "0,1018 ≈ 10 % → el mensaje con β=0,1 cambia exactamente el 10 % de los píxeles en ±1, como se diseñó"],
+            x=7.4, y=1.25, w=5.7, h=4.95, tam=13)
+    frase(s, "Se verifica que CORAL no altera la imagen, que JPEG sí, y que el mensaje pesa lo que debe pesar.")
+    notas(s, "Secciones 1 y 2. Primero el reparto: 300 fotos de entrenamiento Kodak y 60 por cada cámara de prueba. "
+             "Luego el |Δ| medio, cuánto cambia cada píxel al traducir: cero para 'ninguna' y CORAL, y creciente para "
+             "JPEG según baja la calidad. Y al final, 0,1018: el mensaje con beta 0,1 cambia el 10 % de los píxeles, "
+             "justo lo esperado.")
+
+    # Anexo 3 · Sección 3 (costo)
+    s = nueva(prs, "Anexo · Sección 3: el costo (lo que depende del equipo)", PIE)
+    salida_consola(s, 0.5, 1.5, 12.3, 1.75, [
+        "SPAM numba: 4.48 ms/imagen",
+        "Dask (500 imágenes, normalización + inserción + SPAM): 8.7 s -> (500, 686)",
+        "Diseño completo ≈ 631,050 extracciones ≈ 182 min con este hardware",
+    ], tam=13)
+    vinetas(s, ["4,48 ms/imagen = lo que tarda SPAM en resumir una foto en 686 números (en Colab; ~1 ms en equipo local)",
+                "8,7 s por 500 fotos; la forma (500, 686) = 500 fotos × 686 características: la matriz que alimenta al detector",
+                "182 min = estimación del diseño COMPLETO en Colab (≈ 10 min en equipo local). La celda imprime el "
+                "número del equipo donde corra",
+                "Es una corrida de una sola vez → viable; por eso el PoC usa la grilla reducida (corre en ~1–2 min)"],
+            y=3.65, h=2.5, tam=15)
+    frase(s, "El (500, 686) y los milisegundos confirman que el motor funciona; los minutos, que el plan es viable.")
+    notas(s, "Sección 3, el costo. SPAM tarda 4,48 ms por foto en Colab, cerca de 1 ms en equipo local. Extraer 500 "
+             "fotos da una matriz de 500 por 686: 500 fotos, cada una resumida en 686 números. Y la estimación del "
+             "diseño completo: 182 minutos en Colab, unos 10 en equipo local. La celda imprime el número del equipo "
+             "donde corra; en cualquier caso es una corrida única y viable.")
+
+    # Anexo 4 · Sección 5 (brecha e hipótesis)
+    s = nueva(prs, "Anexo · Sección 5: brecha e hipótesis (la salida más densa)", PIE)
+    salida_consola(s, 0.5, 1.2, 7.1, 5.0, [
+        "brecha_csm",
+        " β=0.05: control 0.983 | no_vistas 0.686 | min 0.500",
+        " β=0.1 : control 0.983 | no_vistas 0.819 | min 0.500",
+        " β=0.4 : control 1.000 | no_vistas 0.910 | min 0.575",
+        "",
+        "H1  mediana_delta +0.050  p=0.082",
+        "    IC95 boot (0.012, 0.181)",
+        "H2  media_delta -0.015  margen 0.02  p=0.448",
+        "H3  L=117  p=0.021",
+        "    delta por β: 0.05->0.026 0.1->0.089 0.4->0.076",
+        "holm  H1 0.164 | H2 0.448 | H3 0.064",
+    ], tam=10)
+    vinetas(s, ["brecha_csm: por cada β, acierto del control vs promedio de cámaras no vistas y el peor caso (min). "
+                "La brecha es mayor con mensajes chicos: a β=0,05 alguna cámara cae a 0,50 (azar)",
+                "H1 (Wilcoxon): recomprimir Q85 mejora +5 pp en mediana, p=0,082 → señal, aún NO significativa",
+                "H2 (TOST): p=0,448 → no concluyente (no se puede afirmar equivalencia)",
+                "H3 (Page): p=0,021, pero con Holm (corrige por hacer 3 pruebas) sube a 0,064 → ya no significativo",
+                "holm = los p corregidos. Todo el código corre; lo que falta es POTENCIA (1 sola semilla)"],
+            x=7.9, y=1.2, w=5.2, h=5.0, tam=12)
+    frase(s, "Los números existen y el código corre; con 1 semilla todavía no concluyen. La potencia llega en E3.")
+    notas(s, "Sección 5, la salida más densa. brecha_csm da, por cada tamaño de mensaje, el acierto del control "
+             "frente al promedio de cámaras no vistas y el peor caso. Se ve que la brecha es mayor con mensajes "
+             "chicos. Luego las tres hipótesis con sus pruebas: H1 Wilcoxon con p 0,08, H2 TOST no concluyente, H3 "
+             "Page con 0,02 que sube a 0,06 con Holm. Y holm, los p corregidos. El mensaje: el código corre; falta "
+             "potencia, que llega con las 10 semillas de la Entrega 3.")
 
     # ---- Cierre: lámina 'triángulo' de la plantilla -------------------------------------------------
     texto(triangulo, 6.3, 2.6, 6.5, 2.4,
