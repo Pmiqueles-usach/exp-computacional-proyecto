@@ -1,0 +1,328 @@
+"""
+Presentación de la Entrega 2 (Prueba de Concepto) con la PLANTILLA INSTITUCIONAL USACH (16:9, variante A).
+
+El entregable que se presenta es el notebook `notebooks/01_PoC_preliminar.ipynb`, ejecutado con "Run All";
+este deck es el apoyo visual: una lámina por sección del notebook, con el guion en las notas del orador
+(ver docs/presentaciones/Guion_Presentacion_E2.md). Reutiliza los ayudantes del generador de la Entrega 1.
+
+Uso (desde la raíz del repositorio):
+    python docs/generar_presentacion_E2.py results/poc_metrics.csv
+"""
+import sys
+from pathlib import Path
+
+import matplotlib
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt
+import numpy as np
+import pandas as pd
+from pptx.enum.text import PP_ALIGN
+from pptx.util import Inches, Pt
+
+RAIZ = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(RAIZ))
+sys.path.insert(0, str(RAIZ / "docs"))
+
+# Reutiliza toda la maquinaria de la plantilla institucional (ayudantes, colores, apertura de plantilla).
+import generar_presentacion_E1_usach as u  # noqa: E402
+from generar_presentacion_E1_usach import (  # noqa: E402
+    AZUL, AZUL_OSCURO, AQUA, NARANJA, FONDO_FRASE,
+    GRIS, SUPERFICIE, TXT, TXT2, rgb,
+    abrir_plantilla, nueva, caja_texto, tarjeta, frase, vinetas, tabla_pptx,
+    texto, notas, filas_investigacion, flecha, mover_lamina)
+from src.analisis import CONTROL, por_camara, analizar  # noqa: E402
+
+PIE = "Experimentación Computacional · Módulo 3 · Entrega 2 · PoC"
+REPO = "https://github.com/Pmiqueles-usach/exp-computacional-proyecto"
+DATASET = "https://www.kaggle.com/datasets/micscodes/dresden-image-database"
+BETA = 0.1
+# Orden de condiciones para las tablas (de "no hacer nada" a las traducciones)
+COND_ORDEN = ["ninguna", "jpeg_q95", "jpeg_q85", "jpeg_q75", "jpeg_tabla_kodak", "coral"]
+COND_NOMBRE = {"ninguna": "Sin hacer nada", "jpeg_q95": "JPEG Q95", "jpeg_q85": "JPEG Q85",
+               "jpeg_q75": "JPEG Q75", "jpeg_tabla_kodak": "JPEG tabla Kodak", "coral": "CORAL"}
+
+
+# ---------------------------------------------------------------- figuras (datos reales del PoC)
+def fig_brecha(agg, dir_fig):
+    """BACC por cámara sin normalizar (β = 0.1), con la línea del azar; resalta el control y las cámaras caídas."""
+    b = agg[(agg.tasa_cambio == BETA) & (agg.condicion == "ninguna")].sort_values("bacc")
+    etiq = [("Kodak (otra unidad, mismo modelo)" if d == CONTROL else d) for d in b.dominio]
+    colores = [AQUA if d == CONTROL else (NARANJA if v < 0.8 else AZUL) for d, v in zip(b.dominio, b.bacc)]
+    fig, ax = plt.subplots(figsize=(7.4, 4.8))
+    ax.barh(etiq, b.bacc * 100, color=colores, height=0.62)
+    for y, v in enumerate(b.bacc * 100):
+        ax.text(v + 0.8, y, f"{v:.0f} %", va="center", fontsize=10, color=TXT)
+    ax.axvline(50, color=TXT2, lw=1.2, ls="--")
+    ax.text(50.8, 0.1, "50 % = azar", fontsize=9, color=TXT2)
+    ax.set_xlim(40, 108); ax.set_xlabel("% de acierto (BACC) del detector entrenado sólo con Kodak, β = 0.1")
+    ax.grid(axis="x", color=GRIS, lw=0.5); ax.set_axisbelow(True)
+    fig.tight_layout(); fig.savefig(dir_fig / "e2_brecha.png", dpi=200); plt.close(fig)
+
+
+def fig_antes_despues(agg, dir_fig):
+    """Antes (sin normalizar) y después (JPEG Q85) por cámara no vista, β = 0.1."""
+    b = agg[(agg.tasa_cambio == BETA) & (agg.dominio != CONTROL)]
+    p = b.pivot(index="dominio", columns="condicion", values="bacc").sort_values("ninguna") * 100
+    fig, ax = plt.subplots(figsize=(7.4, 4.8))
+    y = np.arange(len(p))
+    for i, (a, d) in enumerate(zip(p["ninguna"], p["jpeg_q85"])):
+        ax.plot([a, d], [i, i], color=GRIS, lw=2.5, zorder=1)
+    ax.scatter(p["ninguna"], y, s=62, color=NARANJA, label="Sin hacer nada", zorder=3, edgecolor=SUPERFICIE)
+    ax.scatter(p["jpeg_q85"], y, s=62, color=AZUL, label="Después de \"fotocopiar\" (JPEG Q85)", zorder=3,
+               edgecolor=SUPERFICIE)
+    ax.set_yticks(y, p.index); ax.axvline(50, color=TXT2, lw=1, ls="--")
+    ax.set_xlim(45, 103); ax.set_xlabel("% de acierto (BACC), β = 0.1")
+    ax.grid(axis="x", color=GRIS, lw=0.5); ax.set_axisbelow(True)
+    ax.legend(frameon=False, fontsize=9, loc="lower center", bbox_to_anchor=(0.5, 1.0), ncol=2)
+    fig.tight_layout(); fig.savefig(dir_fig / "e2_antes_despues.png", dpi=200); plt.close(fig)
+
+
+# ---------------------------------------------------------------- presentación
+def main():
+    csv = Path(sys.argv[1] if len(sys.argv) > 1 else RAIZ / "results" / "poc_metrics.csv")
+    res = pd.read_csv(csv)
+    dir_fig = RAIZ / "results" / "figures"; dir_fig.mkdir(parents=True, exist_ok=True)
+    agg = por_camara(res)
+    out = analizar(res)
+    fig_brecha(agg, dir_fig); fig_antes_despues(agg, dir_fig)
+
+    br = out["brecha_csm"][BETA]
+    h1, h2, h3, holm = out["H1"], out["H2"], out["H3"], out["holm"]
+    # BACC media por condición (cámaras no vistas, β = 0.1)
+    ext = agg[(agg.tasa_cambio == BETA) & (agg.dominio != CONTROL)]
+    bacc_cond = ext.groupby("condicion").bacc.mean() * 100
+    # FPR sin normalizar por cámara (β = 0.1): las que más fallan
+    fpr = agg[(agg.tasa_cambio == BETA) & (agg.condicion == "ninguna")].set_index("dominio").fpr
+
+    prs, portada, triangulo = abrir_plantilla()
+
+    # ---- Portada (lámina institucional: fondo turquesa con el escudo) -------------------------------
+    texto(portada, 0.8, 3.7, 11.7, 1.6,
+          [("Entrega 2 · Prueba de Concepto", 20, True, "#ffe2bf"),
+           ("El pipeline completo corriendo con datos reales:", 26, True, "#ffffff"),
+           ("la brecha por cámara existe y la normalización la mueve, sin reentrenar", 22, True, "#ffffff")],
+          align=PP_ALIGN.CENTER)
+    texto(portada, 0.8, 5.5, 11.7, 0.8,
+          [("Mitigación sin reentrenamiento del Cover Source Mismatch en estegoanálisis (Dresden)", 15, False, "#e2f3f1"),
+           ("Experimentación Computacional · Módulo 3 · Diciembre 2026", 13, False, "#e2f3f1")],
+          align=PP_ALIGN.CENTER)
+    tl = portada.shapes.add_textbox(Inches(1.6), Inches(6.25), Inches(10.1), Inches(0.6)).text_frame
+    tl.word_wrap = True
+    for i, (et, url) in enumerate([("Código (Colab + GitHub): ", REPO), ("Datos: ", DATASET)]):
+        p = tl.paragraphs[0] if i == 0 else tl.add_paragraph()
+        p.alignment = PP_ALIGN.CENTER
+        r0 = p.add_run(); r0.text = et; r0.font.bold = True; r0.font.color.rgb = rgb("#ffffff")
+        r = p.add_run(); r.text = url; r.font.color.rgb = rgb("#ffffff")
+        for x in (r0, r):
+            x.font.size = Pt(11)
+    notas(portada,
+          "Esta semana traigo la prueba de concepto: el mismo diseño de la Entrega 1, pero corriendo con datos "
+          "reales de principio a fin. La pregunta sigue siendo la misma: un detector entrenado con una sola cámara "
+          "Kodak, evaluado en 9 cámaras que nunca vio, ¿recupera acierto si normalizo la imagen de prueba "
+          "—recomprimiéndola en JPEG o alineando sus características con CORAL— sin reentrenar? El PoC no busca "
+          "demostrar la hipótesis todavía; muestra cuatro cosas: que el pipeline corre completo, que la brecha CSM "
+          "existe y es medible, que las normalizaciones cambian el desempeño, y cuánto cuesta la corrida completa. "
+          "Todo se ejecuta con 'Run All' desde una cuenta externa; lo verifiqué clonando el repo en limpio y "
+          "descargando el dataset.")
+
+    # ---- 1. Qué demuestra el PoC --------------------------------------------------------------------
+    s = nueva(prs, "Qué demuestra esta Prueba de Concepto", PIE)
+    tarjetas = [("1 · El pipeline corre completo",
+                 "Lectura → normalización → inserción ±1 → SPAM 686-D → detector FLD → métricas, de extremo a "
+                 "extremo con 5.167 fotos reales.", AZUL),
+                ("2 · La brecha CSM es real y medible",
+                 f"Control Kodak {br['control']*100:.0f} % vs. cámaras no vistas {br['no_vistas_media']*100:.0f} % "
+                 f"(β = 0.1). Y es heterogénea entre cámaras.", AZUL),
+                ("3 · La normalización mueve la aguja",
+                 f"BACC media sube de {bacc_cond['ninguna']:.0f} % (sin hacer nada) a "
+                 f"{bacc_cond[['coral','jpeg_q75','jpeg_q85']].max():.0f} % con CORAL o JPEG.", AZUL),
+                ("4 · El costo es viable",
+                 "SPAM ~1 ms/imagen; la corrida completa (10 semillas) se estima en ~10 min en Colab.", AZUL)]
+    for i, (tit, txt, col) in enumerate(tarjetas):
+        x = 0.5 + (i % 2) * 6.4
+        y = 1.3 + (i // 2) * 2.35
+        tarjeta(s, x, y, 6.1, 2.1, tit, txt, fondo=col, col_tit="#ffffff", col_txt="#ffffff", tam=14)
+    frase(s, "Un PoC prueba que el proyecto es plausible y ejecutable: datos reales, la idea funciona, y los problemas a la vista.")
+    notas(s, "En una lámina, lo que esta prueba de concepto deja demostrado. Uno: el pipeline corre completo con "
+             "datos reales. Dos: la brecha por cambio de cámara existe y es medible, y es heterogénea. Tres: las "
+             "normalizaciones cambian el desempeño. Cuatro: el costo de la corrida completa es viable. Las "
+             "siguientes láminas recorren el notebook sección por sección mostrando cada una de estas cuatro cosas.")
+
+    # ---- 2. Cómo corre: reproducibilidad ------------------------------------------------------------
+    s = nueva(prs, "Cómo corre: reproducible desde cualquier cuenta (Celdas 1–2)", PIE)
+    caja_texto(s, 0.5, 1.4, 5.9, 2.5, "Celda 1 · Ambiente portable",
+               "Detecta Colab, clona el repositorio público, instala dependencias y fija la semilla.\n"
+               "Cualquiera aprieta \"Run All\" sin configurar nada.", AZUL, tam=14)
+    caja_texto(s, 6.9, 1.4, 5.9, 2.5, "Celda 2 · Datos + Dask",
+               "Descarga el subconjunto Dresden (5.167 fotos) desde un enlace público y levanta Dask.\n"
+               "Hilos, no procesos: el núcleo SPAM es numba nogil.", AQUA, tam=14)
+    tarjeta(s, 0.5, 4.25, 12.3, 1.9,
+            "Verificado como lo hará quien evalúe",
+            "Cloné el repositorio en limpio, la Celda 2 descargó el ZIP de 169 MB desde Drive con gdown y el "
+            "notebook completo corrió con \"Run All\" y 0 errores. El requisito de la entrega —ejecutar sin errores "
+            "desde una cuenta externa— está cumplido y probado.", fondo=FONDO_FRASE, tam=14)
+    frase(s, "Código en GitHub + datos en enlace público + \"Run All\" en Colab = reproducible de verdad.")
+    notas(s, "¿Cómo corre? La Celda 1 hace el proyecto portable: detecta si está en Colab, clona el repositorio "
+             "público, instala dependencias y fija la semilla. La Celda 2 descarga el subconjunto Dresden —5.167 "
+             "portadoras— desde un enlace público y levanta Dask con hilos, no procesos, porque el núcleo de "
+             "características es numba y libera el GIL. Lo importante: no lo digo en teoría. Cloné el repo en limpio, "
+             "se descargó el ZIP de 169 MB y el notebook corrió completo sin un solo error. El requisito de la "
+             "entrega está cumplido y verificado.")
+
+    # ---- 3. Protocolo y datos -----------------------------------------------------------------------
+    s = nueva(prs, "El protocolo, con datos reales (Sección 1 del notebook)", PIE)
+    filas_investigacion(s, [
+        ("Entreno", "Unidades Kodak M1063 0–2 (una sola cámara, una sola vez). El detector no se vuelve a entrenar nunca."),
+        ("Control", "Otras unidades Kodak (3–4): mismo modelo, dispositivo distinto. Aísla \"cambiar de dispositivo\" de \"cambiar de modelo\"."),
+        ("Prueba", "9 modelos de cámara nunca vistos: Fujifilm, 2 Nikon, Canon, Pentax y 4 Agfa."),
+        ("Datos", "Subconjunto Dresden: 5.167 portadoras en gris 256×256, 10 modelos. Descarga pública, reproducible.")],
+        AZUL_OSCURO, alto=1.0, sep=0.16)
+    frase(s, "El control Kodak es la clave del diseño: separa el efecto del dispositivo del efecto del modelo.")
+    notas(s, "El protocolo separa tres roles. Entreno con unidades Kodak 0 a 2. Tengo un control con otras unidades "
+             "Kodak, las 3 y 4: mismo modelo, dispositivo distinto. Y pruebo con 9 modelos nuevos. Ese control es "
+             "clave: separa el efecto de cambiar de dispositivo del de cambiar de modelo. Son 5.167 fotos reales de "
+             "Dresden, en gris y 256×256.")
+
+    # ---- 4. La intervención -------------------------------------------------------------------------
+    s = nueva(prs, "La intervención: traducir la imagen, no el detector (Sección 2)", PIE)
+    caja_texto(s, 0.5, 1.35, 5.9, 2.5, "A · \"Fotocopiar\" (recomprimir JPEG)",
+               "Guardar la foto otra vez en JPEG con calidad fija.\n"
+               "Cambia los píxeles: |Δ| medio ≈ 0.7 (Q95) a 1.4 (Q75).", AZUL, tam=14)
+    caja_texto(s, 6.9, 1.35, 5.9, 2.5, "B · \"Calibrar\" (CORAL)",
+               "No toca la foto: alinea la escala de las características de prueba con las de Kodak.\n"
+               "|Δ| sobre la imagen = 0.", AQUA, tam=14)
+    tarjeta(s, 0.5, 4.15, 12.3, 1.05,
+            "Verificación de la inserción del mensaje",
+            "Con β = 0.1 cambia exactamente el 10 % de los píxeles en ±1, como debe ser.", fondo="#f0efec", tam=14)
+    frase(s, "Normalizo la portadora y recién DESPUÉS inserto el mensaje: recomprimir el stego lo destruiría.", color="#a8431c")
+    notas(s, "Aquí verifico las dos piezas de la intervención. Las normalizaciones: mido cuánto cambia cada píxel. "
+             "'Ninguna' y CORAL dan 0 —CORAL no toca la imagen, trabaja sobre las características—; recomprimir en "
+             "JPEG sí la cambia, más cuanto más baja la calidad. La inserción: con payload 0.1 cambia el 10 % de los "
+             "píxeles en ±1, justo lo esperado. Y el orden importa: normalizo la portadora y recién después inserto "
+             "el mensaje; si recomprimiera el stego, dañaría el mensaje. Es una decisión de diseño, no un detalle.")
+
+    # ---- 5. Viabilidad y costo ----------------------------------------------------------------------
+    s = nueva(prs, "Viabilidad y costo del diseño completo (Sección 3)", PIE)
+    tabla_pptx(s, [["Medida", "Valor (este hardware)"],
+                   ["SPAM 686-D compilado con numba", "~1 ms por imagen"],
+                   ["Extraer 500 fotos (normalizar + insertar + SPAM, en paralelo)", "~0.5 s"],
+                   ["Diseño completo (10 semillas × 3 β × 6 cond. × 10 dominios)", "≈ 631.050 extracciones ≈ 10 min"]],
+               0.5, 1.4, 12.3, anchos=[8.3, 4.0], tam=15)
+    vinetas(s, ["El costo estimado dice que la corrida confirmatoria (Entrega 3) es perfectamente viable en Colab",
+                "Y justifica por qué el PoC usa una grilla reducida: 1 semilla, 300 fotos de entreno, 60 por dominio",
+                "Eficiencia: numba (nogil) + broadcasting de numpy + Dask con hilos"],
+            y=4.1, h=2.0, tam=16)
+    frase(s, "Medir el costo es parte del plan: confirma que el experimento completo cabe en Colab.")
+    notas(s, "El detector usa SPAM, un vector de 686 dimensiones. Compilado con numba corre en ~1 ms por imagen; "
+             "extraer 500 con normalización, inserción y SPAM en paralelo toma medio segundo. Con eso estimo el "
+             "costo del diseño completo: unas 631 mil extracciones, cerca de 10 minutos en este hardware. Este "
+             "número es parte del plan: me dice que la corrida confirmatoria con 10 semillas es viable en Colab, y "
+             "por qué el PoC usa una grilla reducida.")
+
+    # ---- 6. Resultado 1: la brecha CSM --------------------------------------------------------------
+    s = nueva(prs, "Resultado 1: la brecha CSM existe y es heterogénea (Sección 4)", PIE)
+    s.shapes.add_picture(str(dir_fig / "e2_brecha.png"), Inches(0.4), Inches(1.1), height=Inches(5.1))
+    vinetas(s, ["El control Kodak casi no pierde: el problema es el MODELO, no el dispositivo",
+                f"Canon Ixus55 cae al azar: FPR = {fpr.get('Canon Ixus55', float('nan'))*100:.0f} % "
+                "(acusa a TODAS las fotos limpias)",
+                f"Agfa DC-733s y Pentax W60 también sufren (FPR ≈ {fpr.get('Agfa DC-733s', 0)*100:.0f}–"
+                f"{fpr.get('Pentax W60', 0)*100:.0f} %)",
+                "Nikon casi no pierde → la pérdida es muy desigual entre cámaras",
+                "Por eso la unidad de análisis es la cámara (n = 9), no la imagen",
+                "El error es casi todo falsas alarmas, igual que con SRNet en la tesis"],
+            x=8.5, y=1.2, w=4.6, h=5.0, tam=14)
+    frase(s, "Mismo detector, otra cámara: puede pasar de 98 % a 50 % de acierto, y sobre todo por falsas alarmas.", color="#a8431c")
+    notas(s, "Esta es la evidencia central, primera parte. La brecha CSM existe y es medible: en payload 0.1 el "
+             "control Kodak llega a 0.98, pero las cámaras no vistas promedian 0.82. Y es muy heterogénea: Canon "
+             "Ixus55 se va a azar, con FPR de 1 —marca todas las limpias como stego—, Agfa DC-733s y Pentax W60 "
+             "también sufren, mientras Nikon casi no pierde. Por eso la unidad de análisis es la cámara, no la "
+             "imagen. Y el error es casi todo falsas alarmas, igual que vi con SRNet en la tesis.")
+
+    # ---- 7. Resultado 2: las normalizaciones mueven la aguja ----------------------------------------
+    s = nueva(prs, "Resultado 2: la normalización mueve la aguja (Sección 4)", PIE)
+    s.shapes.add_picture(str(dir_fig / "poc_heatmap_beta01.png"), Inches(0.4), Inches(1.15), height=Inches(4.3))
+    filas = [["Condición (β = 0.1)", "BACC media"]]
+    for c in COND_ORDEN:
+        if c in bacc_cond.index:
+            filas.append([COND_NOMBRE[c], f"{bacc_cond[c]:.0f} %"])
+    tabla_pptx(s, filas, 8.7, 1.3, 4.1, anchos=[2.7, 1.4], tam=13)
+    texto(s, 8.7, 5.2, 4.1, 1.2,
+          [("A β bajo (0.05) CORAL pasa a ser el mejor.", 13, True, AZUL_OSCURO),
+           ("No es trivial: hay cámaras y condiciones donde cuesta. Eso lo resuelve la corrida completa.", 12, False, TXT)])
+    frase(s, "El heatmap muestra dónde ayuda cada traducción: sube donde hay brecha, cuesta donde no la hay.")
+    notas(s, "Segunda parte de la evidencia. Las normalizaciones cambian el desempeño: la BACC media sube de 0.84 "
+             "sin hacer nada a 0.90–0.92 con CORAL o JPEG; y a payload bajo CORAL pasa a ser claramente el mejor. El "
+             "heatmap muestra cámara por cámara y condición por condición dónde ayuda. El resultado no es trivial: "
+             "hay cámaras donde cuesta. Eso es justo lo que el experimento completo debe resolver con potencia.")
+
+    # ---- 8. Hipótesis H1–H3 -------------------------------------------------------------------------
+    s = nueva(prs, "Las hipótesis corren... sin potencia aún (Sección 5)", PIE)
+    tabla_pptx(s, [["Hipótesis", "Prueba", "Resultado en el PoC (1 semilla)"],
+                   ["H1 · recomprimir Q85 sube la BACC", "Wilcoxon",
+                    f"mediana Δ = +{h1['mediana_delta']*100:.0f} pp, p = {h1['p']:.2f} (aún no significativo)"],
+                   ["H2 · da igual tabla Kodak que estándar", "TOST",
+                    f"p = {h2['p']:.2f} (no concluyente)"],
+                   ["H3 · la mejora crece con el payload", "Page",
+                    f"p = {h3['p']:.3f}; con Holm {holm['H3']:.3f}"]],
+               0.5, 1.35, 12.3, anchos=[4.6, 1.8, 5.9], tam=14)
+    tarjeta(s, 0.5, 4.2, 12.3, 1.9,
+            "Lo que esta sección demuestra (y lo que no)",
+            "El aparato estadístico completo está programado y corre: Wilcoxon, TOST, Page, Holm y bootstrap. "
+            "Lo único que falta es potencia: el PoC tiene UNA semilla, no sirve para concluir. La prueba "
+            "confirmatoria usa 10 semillas nuevas en la Entrega 3.", fondo=FONDO_FRASE, tam=14)
+    frase(s, "Aquí no afirmo nada: verifico que el código de las hipótesis funciona. Las conclusiones van en E3.")
+    notas(s, "Acá conecto con las tres hipótesis preregistradas. Importante: esto corre sólo para verificar que el "
+             "código estadístico funciona; el PoC tiene una sola semilla, no tiene potencia, así que no afirmo nada. "
+             "H1, recomprimir a Q85 sube el acierto: Wilcoxon da una mejora mediana y p = 0.08, la misma señal del "
+             "piloto de la Entrega 1, aún no significativa. H2, con TOST, no concluyente. H3, que la mejora crece "
+             "con el payload: Page da p = 0.02, pero con Holm queda en 0.06. O sea: el aparato de prueba está "
+             "completo y corre; lo único que falta es potencia estadística, que llega con las 10 semillas de la E3.")
+
+    # ---- 9. Problemas detectados --------------------------------------------------------------------
+    s = nueva(prs, "Problemas detectados y decisiones (Sección 6)", PIE)
+    vinetas(s, ["Dask con procesos recompilaba numba en cada worker (>10 min) → se cambió a HILOS (núcleo nogil)",
+                "CORAL con fractional_matrix_power costaba ~1.6 s/llamada → se reemplazó por eigh + raíz precalculada",
+                "La brecha es heterogénea entre cámaras → fija la decisión de analizar por cámara (n = 9)",
+                "El error de las cámaras no vistas es casi todo falsas alarmas (FPR alta), como con SRNet en la tesis"],
+            y=1.5, h=3.0, tam=17)
+    tarjeta(s, 0.5, 4.75, 12.3, 1.3,
+            "Para qué sirve un PoC",
+            "Justamente para encontrar estos problemas temprano, barato y con datos reales, antes de la corrida "
+            "completa. Los cuatro ya están resueltos o acotados.", fondo="#f0efec", tam=14)
+    notas(s, "Un PoC también sirve para encontrar los problemas temprano, y encontré varios. Uno: Dask con procesos "
+             "recompilaba numba en cada worker y el piloto pasaba de 10 minutos; cambié a hilos, porque el núcleo es "
+             "nogil. Dos: CORAL con fractional_matrix_power costaba 1.6 segundos por llamada; lo reemplacé por eigh "
+             "y precalculo la raíz de la covarianza. Tres: la brecha heterogénea fija la decisión de analizar por "
+             "cámara. Cuatro: el error es casi todo falsas alarmas, igual que con SRNet en mi tesis.")
+
+    # ---- 10. Plan -----------------------------------------------------------------------------------
+    s = nueva(prs, "Plan de trabajo", PIE)
+    caja_texto(s, 0.5, 1.5, 3.95, 3.4, "Entrega 3 · 8 dic",
+               "Corrida completa:\n10 semillas nuevas × 3 β × 6 condiciones × 10 cámaras.\n"
+               "Pruebas de hipótesis con potencia (H1–H3) + reporte parcial.", AZUL, tam=14)
+    caja_texto(s, 4.65, 1.5, 3.95, 3.4, "Entrega 4 · 15 dic",
+               "Prototipo final:\nrobustez (2.º detector),\ncaso en que la recompresión también daña el mensaje,\n"
+               "tests exhaustivos + reporte final.", AQUA, tam=14)
+    caja_texto(s, 8.8, 1.5, 4.0, 3.4, "Hoy (Entrega 2)",
+               "PoC listo y verificado:\ncódigo en GitHub,\ndatos públicos,\n\"Run All\" externo sin errores.",
+               NARANJA, tam=14)
+    frase(s, "El PoC demuestra que el proyecto es plausible y ejecutable. Lo que falta es potencia y robustez.")
+    notas(s, "En resumen: el PoC demuestra que el proyecto es plausible y ejecutable de punta a punta con datos "
+             "reales; la brecha CSM está medida y las normalizaciones mueven la aguja. El plan: Entrega 3, corrida "
+             "completa con 10 semillas y las pruebas de hipótesis con potencia; Entrega 4, robustez, el caso en que "
+             "la recompresión también daña el mensaje, y el reporte final.")
+
+    # ---- Cierre: lámina 'triángulo' de la plantilla -------------------------------------------------
+    texto(triangulo, 6.3, 2.6, 6.5, 2.4,
+          [("Gracias", 44, True, AZUL_OSCURO), ("¿Preguntas?", 30, False, AZUL),
+           ("Experimentación Computacional · Módulo 3 · Entrega 2", 14, False, TXT2)])
+    notas(triangulo, "Gracias, quedo atento a preguntas. Si quieren, muestro el notebook corriendo en vivo en Colab.")
+    mover_lamina(prs, triangulo, len(prs.slides._sldIdLst) - 1)
+
+    destino = RAIZ / "docs" / "presentaciones" / "Presentacion_Entrega2_Modulo3_USACH.pptx"
+    prs.save(destino)
+    print("Presentación:", destino, "·", len(prs.slides._sldIdLst), "láminas")
+
+
+if __name__ == "__main__":
+    main()
