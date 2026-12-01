@@ -14,6 +14,7 @@ from pathlib import Path
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
+from matplotlib.patches import Rectangle
 import numpy as np
 import pandas as pd
 from pptx.enum.text import PP_ALIGN
@@ -31,6 +32,8 @@ from generar_presentacion_E1_usach import (  # noqa: E402
     abrir_plantilla, nueva, caja_texto, tarjeta, frase, vinetas, tabla_pptx,
     texto, notas, filas_investigacion, flecha, mover_lamina)
 from src.analisis import CONTROL, por_camara, analizar  # noqa: E402
+from src.data_loader import leer_gris  # noqa: E402
+from src.transformaciones import insertar_pm1  # noqa: E402
 
 PIE = "Experimentación Computacional · Módulo 3 · Entrega 2 · PoC"
 REPO = "https://github.com/Pmiqueles-usach/exp-computacional-proyecto"
@@ -77,6 +80,32 @@ def fig_antes_despues(agg, dir_fig):
     fig.tight_layout(); fig.savefig(dir_fig / "e2_antes_despues.png", dpi=200); plt.close(fig)
 
 
+def fig_textura_spam(dir_fig):
+    """Ejemplo visual de la 'textura fina' que lee SPAM: foto → residual entre píxeles vecinos →
+    acercamiento, y cómo el mensaje ±1 se suma a ese ruido fino (lo que SPAM detecta)."""
+    ruta = sorted((RAIZ / "data" / "raw" / "Cover").glob("*Kodak_M1063_0_*.png"))[5]
+    img = leer_gris(ruta).astype(int)
+    resid = img[:, 1:] - img[:, :-1]                      # diferencia horizontal entre vecinos (residual SPAM)
+    y0, x0, sz = 150, 60, 48                              # recorte para el acercamiento
+    crop = resid[y0:y0 + sz, x0:x0 + sz]
+    stego = insertar_pm1(img.astype(np.uint8), 0.4, np.random.default_rng(0)).astype(int)
+    crop_st = (stego[:, 1:] - stego[:, :-1])[y0:y0 + sz, x0:x0 + sz]
+    fig, axs = plt.subplots(1, 4, figsize=(13.0, 3.6))
+    lim = 12
+    axs[0].imshow(img, cmap="gray", vmin=0, vmax=255)
+    axs[0].set_title("1 · Foto original\n(lo que ve el ojo)", fontsize=11, color=TXT, pad=6)
+    axs[1].imshow(resid, cmap="RdBu", vmin=-lim, vmax=lim)
+    axs[1].add_patch(Rectangle((x0, y0), sz, sz, fill=False, ec=NARANJA, lw=1.6))
+    axs[1].set_title("2 · Textura fina = diferencia entre\npíxeles vecinos (lo que mira SPAM)", fontsize=11, color=TXT, pad=6)
+    axs[2].imshow(crop, cmap="RdBu", vmin=-lim, vmax=lim, interpolation="nearest")
+    axs[2].set_title("3 · Acercamiento (foto limpia):\nel ruido fino natural", fontsize=11, color=TXT, pad=6)
+    axs[3].imshow(crop_st, cmap="RdBu", vmin=-lim, vmax=lim, interpolation="nearest")
+    axs[3].set_title("4 · El mismo trozo con mensaje:\nel ±1 se suma al ruido → SPAM lo nota", fontsize=11, color=TXT, pad=6)
+    for a in axs:
+        a.axis("off")
+    fig.tight_layout(rect=(0, 0, 1, 0.98)); fig.savefig(dir_fig / "e2_textura_spam.png", dpi=200); plt.close(fig)
+
+
 # ---------------------------------------------------------------- presentación
 def main():
     csv = Path(sys.argv[1] if len(sys.argv) > 1 else RAIZ / "results" / "poc_metrics.csv")
@@ -84,7 +113,7 @@ def main():
     dir_fig = RAIZ / "results" / "figures"; dir_fig.mkdir(parents=True, exist_ok=True)
     agg = por_camara(res)
     out = analizar(res)
-    fig_brecha(agg, dir_fig); fig_antes_despues(agg, dir_fig)
+    fig_brecha(agg, dir_fig); fig_antes_despues(agg, dir_fig); fig_textura_spam(dir_fig)
 
     br = out["brecha_csm"][BETA]
     h1, h2, h3, holm = out["H1"], out["H2"], out["H3"], out["holm"]
@@ -182,6 +211,24 @@ def main():
              "el problema de cambiar de cámara. FPR es la falsa alarma: fotos limpias acusadas. Y normalizar es "
              "traducir la foto o sus medidas antes de revisarla. Con esto, los números de las próximas láminas se "
              "entienden solos.")
+
+    # ---- Ejemplo visual: la "textura fina" que lee SPAM ---------------------------------------------
+    s = nueva(prs, "¿Qué es la \"textura fina\"? El ejemplo visual de SPAM 686-D", PIE)
+    s.shapes.add_picture(str(dir_fig / "e2_textura_spam.png"), Inches(0.5), Inches(1.35), width=Inches(12.3))
+    tarjeta(s, 0.5, 4.95, 12.3, 1.2,
+            "Cómo leer la figura",
+            "SPAM no mira el CONTENIDO de la foto, sino el ruido fino: cómo cambia el brillo de cada píxel al "
+            "vecino (azul = baja, rojo = sube). El mensaje ±1 se suma a ese ruido (panel 4). SPAM 686-D cuenta "
+            "cuántas veces ocurre cada pequeña subida/bajada seguida de otra, en 8 direcciones → 686 números.",
+            fondo=FONDO_FRASE, tam=13)
+    frase(s, "SPAM no \"ve\" la foto: ve su textura fina, y la resume en 686 números. Ahí es donde el mensaje se delata.")
+    notas(s, "Un ejemplo visual de qué es esa 'textura fina'. Panel 1: la foto original, lo que ve el ojo. Panel 2: "
+             "lo que mira SPAM; no el contenido, sino la diferencia de brillo entre cada píxel y su vecino —el ruido "
+             "fino—, en azul donde baja y rojo donde sube. El recuadro naranjo marca un trozo que amplío. Panel 3: "
+             "ese acercamiento en una foto limpia, el ruido natural. Panel 4: el mismo trozo con un mensaje escondido: "
+             "el más-menos uno se suma a ese ruido y cambia el patrón. SPAM cuenta cuántas veces ocurre cada pequeña "
+             "subida o bajada seguida de otra, en ocho direcciones, y eso da los 686 números con los que el detector "
+             "decide. Por eso el mensaje, aunque invisible al ojo, se delata en la textura fina.")
 
     # ---- 1. Qué demuestra el PoC --------------------------------------------------------------------
     s = nueva(prs, "Qué demuestra esta Prueba de Concepto", PIE)
