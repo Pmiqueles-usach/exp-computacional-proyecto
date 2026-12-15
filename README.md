@@ -1,8 +1,11 @@
 # ¿Normalizar la imagen o alinear las características? Mitigación sin reentrenamiento del Cover Source Mismatch en estegoanálisis clásico (Dresden)
 
-[![Abrir en Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/Pmiqueles-usach/exp-computacional-proyecto/blob/main/notebooks/01_PoC_preliminar.ipynb)
+[![Prototipo final en Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/Pmiqueles-usach/exp-computacional-proyecto/blob/main/notebooks/03_prototipo_final.ipynb)
 
-**▶ Ejecutar el PoC en Google Colab (Run All, sin configurar nada):**
+**▶ Ejecutar el prototipo final en Google Colab (Entrega 4 · Run All, sin configurar nada):**
+<https://colab.research.google.com/github/Pmiqueles-usach/exp-computacional-proyecto/blob/main/notebooks/03_prototipo_final.ipynb>
+
+**▶ PoC preliminar (Entrega 2):**
 <https://colab.research.google.com/github/Pmiqueles-usach/exp-computacional-proyecto/blob/main/notebooks/01_PoC_preliminar.ipynb>
 
 Proyecto del Módulo 3 de Experimentación Computacional (Doctorado en Informática, 2º semestre 2026).
@@ -38,7 +41,7 @@ src/experimento.py      grilla completa paralelizada con Dask -> results/metrics
 src/stats_tests.py      Wilcoxon, t pareado, TOST, Friedman, Page, Holm, bootstrap, modelo mixto
 src/analisis.py         pruebas preregistradas H1–H3
 scripts/prepare_subset.py  construye el subconjunto desde Kaggle
-docs/                   propuesta (Entrega 1) y presentaciones
+docs/                   propuesta (Entrega 1) y reporte final
 ```
 
 ## Ejecución
@@ -54,7 +57,7 @@ descarga el subconjunto desde el enlace público.
 ## Entregas
 | Entrega | Fecha | Contenido |
 |---|---|---|
-| 1 | 17–24 nov | Problema, pregunta, hipótesis, plausibilidad, diseño y plan (`docs/Propuesta_Entrega1.md`, presentación) |
+| 1 | 17–24 nov | Problema, pregunta, hipótesis, plausibilidad, diseño y plan (`docs/Propuesta_Entrega1.md`) |
 | 2 | 01 dic | PoC en Colab público con datos reales (`01_PoC_preliminar.ipynb`) |
 | 3 | 08 dic | Corrida completa, tests estadísticos y reporte parcial (`02_...`) |
 | 4 | 15 dic | Prototipo final, tests exhaustivos (2º detector, robustez), reporte final (`03_...`) |

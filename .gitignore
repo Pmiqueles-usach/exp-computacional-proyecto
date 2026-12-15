@@ -6,3 +6,12 @@ results/quick_metrics*
 *.bak
 *.bak_*
 *.bak_*/
+
+# Material de clase: solo local, NUNCA en GitHub (presentaciones, guiones y generadores)
+docs/presentaciones/
+docs/generar_presentacion_*.py
+results/figures/e4x_*.png
+results/figures/e4_brecha.png
+
+# Informe final tipo paper: generado y guardado solo en el PC
+docs/paper/
