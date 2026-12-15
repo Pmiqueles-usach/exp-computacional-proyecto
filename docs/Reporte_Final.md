@@ -93,8 +93,10 @@ con SRNet en la tesis.
 | **H2** | tabla Kodak − Q85 = −1,8 pp | 0,474 | 0,474 | No concluyente |
 | **H3** | Page L = 114; Δ por β: 4,1 → 8,4 → 6,6 pp (no monótona) | 0,099 | 0,246 | No se confirma |
 
-**Interpretación (el hallazgo central).** La señal de H1 es real y grande en promedio (IC que excluye el cero,
-efecto grande), pero el test por cámara no la declara significativa porque el efecto es **heterogéneo**: con
+**Interpretación (el hallazgo central).** Conviene precisar que **no confirmar no es rechazar**: no rechazar la
+hipótesis nula indica falta de evidencia suficiente bajo el umbral exigente, no prueba de que el efecto sea nulo
+(ausencia de prueba, no prueba de ausencia). De hecho, la señal de H1 es real y grande en promedio (IC que
+excluye el cero, efecto grande), pero el test por cámara no la declara significativa porque el efecto es **heterogéneo**: con
 JPEG Q85, **6 de 9 cámaras mejoran** (Canon +40,6 pp, Pentax +16,5, Agfa DC-733s +15,6) y **3 empeoran** (las
 dos Nikon −2,6 y −3,2; Agfa Sensor530s −0,5). Normalizar a todas por igual no es la respuesta. H3 no es
 monótona por **efecto techo**: con β = 0,4 el acierto sin normalizar ya es alto y queda poco margen.
