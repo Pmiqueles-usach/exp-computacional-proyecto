@@ -14,8 +14,9 @@ lang: es
 
 Un detector de esteganografía entrenado con una sola cámara pierde acierto al evaluarse en cámaras que
 nunca vio: el *Cover Source Mismatch* (CSM). Este proyecto mide, en un diseño *leave-camera-out* sobre la base
-Dresden, si **normalizar la imagen de prueba sin reentrenar** reduce esa pérdida en un detector clásico
-(SPAM 686-D + ensemble FLD) entrenado solo con Kodak M1063 y evaluado en 9 modelos de cámara no vistos.
+Dresden, si **normalizar la imagen de prueba sin reentrenar** reduce esa pérdida —al detectar esteganografía
+**LSB ±1 no adaptativa**— en un detector clásico (SPAM 686-D + ensemble FLD) entrenado solo con Kodak M1063 y
+evaluado en 9 modelos de cámara no vistos.
 
 La corrida confirmatoria (10 semillas, 1.800 evaluaciones) muestra que la normalización **mejora el acierto en
 promedio (+8,4 pp con JPEG Q85, β = 0,1)**, pero las tres hipótesis preregistradas **no alcanzan significancia
@@ -37,7 +38,8 @@ interesan correcciones **sin reentrenamiento**, aplicadas a la imagen o a sus ca
 la prueba.
 
 > **PI.** En un detector SPAM + ensemble FLD entrenado solo con Kodak M1063, ¿normalizar la portadora de una
-> cámara no vista mediante recompresión JPEG reduce la pérdida por CSM sin reentrenar? ¿La reducción se debe a
+> cámara no vista mediante recompresión JPEG reduce la pérdida por CSM sin reentrenar, al detectar esteganografía
+> creada con el algoritmo **LSB ±1 no adaptativo**? ¿La reducción se debe a
 > la similitud con la fuente o a un efecto genérico de la compresión? ¿Cambia con el payload?
 
 El vínculo con la tesis doctoral (Guided-SRNet bajo CSM) es directo: la tesis observó, en un solo par de
@@ -52,7 +54,7 @@ corrección de Holm sobre H1–H3. Preinscritas en la Entrega 1, **antes** de ve
 
 | | Hipótesis alternativa | Prueba |
 |---|---|---|
-| **H1** | Con β = 0,1, recomprimir a JPEG Q85 **aumenta** la BACC frente a no normalizar | Wilcoxon pareado unilateral |
+| **H1** | Con β = 0,1, recomprimir a JPEG Q85 **aumenta** la BACC en la detección del stego LSB ±1, frente a no normalizar | Wilcoxon pareado unilateral |
 | **H2** | La ganancia **no es específica de la fuente**: tabla Kodak ≈ Q85 (± 2 pp) | TOST (equivalencia) |
 | **H3** | La ganancia de Q85 **crece con el payload** (0,05 < 0,1 < 0,4) | Tendencia de Page |
 
@@ -64,7 +66,8 @@ corrección de Holm sobre H1–H3. Preinscritas en la Entrega 1, **antes** de ve
 - **Control:** Kodak dispositivos 3–4 (mismo modelo, aparato distinto): aísla el cambio de dispositivo del
   cambio de modelo.
 - **Prueba:** cada portadora de los 9 modelos no vistos se **normaliza** según la condición y recién después se
-  inserta el mensaje (recomprimir el stego lo dañaría). Se extraen las características SPAM y se evalúa con el
+  inserta el mensaje con **LSB matching ±1** (inserción no adaptativa; no S-UNIWARD/WOW; recomprimir el stego lo
+  dañaría, por eso se normaliza antes). Se extraen las características SPAM y se evalúa con el
   umbral de entrenamiento. Para CORAL, las características de prueba (sin etiqueta) se alinean con la covarianza
   de la fuente.
 - **Factores:** normalización {ninguna, JPEG Q95/Q85/Q75, tabla Kodak, CORAL} × payload β {0,4, 0,1, 0,05} ×
@@ -169,7 +172,8 @@ quitaría; es casi dominante cámara por cámara (único desacierto menor: Agfa 
   re-correr el cómputo.
 - Código: `src/` (features SPAM numba, modelos FLD/logreg/CORAL, transformaciones, experimento, análisis,
   pruebas, prototipo adaptativo). Resultados: `results/` (`metrics_summary.csv`, `metrics_logreg.csv`,
-  `distancias_fuente.csv`, `sensibilidad_ntrain.csv`, `*_pruebas.json`). Figuras: `results/figures/`.
+  `distancias_fuente.csv`, `sensibilidad_ntrain.csv`, `tasas_error_por_camara.csv`, `*_pruebas.json`). Figuras:
+  `results/figures/`.
 
 ## Referencias
 
